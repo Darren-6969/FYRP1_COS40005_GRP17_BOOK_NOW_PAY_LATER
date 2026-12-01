@@ -34,6 +34,7 @@ import {
 import {
   reservedStockByDate,
 } from "../services/listing_stock_service.js";
+import { operatorStockSummaries } from "../services/car_availability_service.js";
 
 function isPlainDate(value) {
   return /^\d{4}-\d{2}-\d{2}$/.test(
@@ -302,11 +303,17 @@ export async function getListings(req, res, next) {
     }
   }
 
+  // Live stock for the listing cards, from the same count the booking flow
+  // and the sold-out alert use. `listings` is already scoped to the operator.
+  const stock =
+    await operatorStockSummaries(listings);
+
   res.json({
     listings:
-      listings.map(
-        mapListing
-      ),
+      listings.map((listing) => ({
+        ...mapListing(listing),
+        ...stock.get(listing.id),
+      })),
 
     subscription,
   });

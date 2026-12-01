@@ -1003,27 +1003,38 @@ const cancelInlineEdit = () => {
 
           <div>
             <span>
-              Available
+              Free today
             </span>
 
             <strong>
-              {listing.availableQuantity ??
-                listing.quantity ??
-                0}
+              {listing.availableToday ??
+                "-"}
             </strong>
           </div>
 
           <div>
             <span>
-              Reserved
+              Held today
             </span>
 
             <strong>
-              {listing.reservedQuantity ??
-                0}
+              {listing.heldToday ??
+                "-"}
             </strong>
           </div>
         </div>
+
+        {Array.isArray(listing.soldOutDates) && (
+          <p
+            className={`operator-listing-soldout${
+              listing.soldOutDates.length ? " has-dates" : ""
+            }`}
+          >
+            {listing.soldOutDates.length
+              ? `Sold out: ${soldOutText(listing.soldOutDates)}`
+              : "No sold-out dates in the next 60 days"}
+          </p>
+        )}
 
         {/* =================================================
             ACTIONS
@@ -1247,4 +1258,27 @@ function getListingStatusClass(
   }
 
   return "neutral";
+}
+// "2 Dec, 5 to 7 Dec": consecutive sold-out dates read as one range, with at
+// most three ranges shown so the card stays short.
+function soldOutText(dates) {
+  const day = (plain) =>
+    new Intl.DateTimeFormat("en-MY", { day: "numeric", month: "short", timeZone: "UTC" }).format(
+      new Date(`${plain}T00:00:00Z`)
+    );
+  const ranges = [];
+  for (const date of [...new Set(dates)].sort()) {
+    const last = ranges[ranges.length - 1];
+    const next =
+      last && new Date(Date.parse(`${last.to}T00:00:00Z`) + 86400000).toISOString().slice(0, 10);
+    if (last && next === date) last.to = date;
+    else ranges.push({ from: date, to: date });
+  }
+  const shown = ranges.slice(0, 3).map(({ from, to }) => {
+    if (from === to) return day(from);
+    const sameMonth = from.slice(0, 7) === to.slice(0, 7);
+    return `${sameMonth ? day(from).split(" ")[0] : day(from)} to ${day(to)}`;
+  });
+  const more = ranges.length - shown.length;
+  return more > 0 ? `${shown.join(", ")} and ${more} more` : shown.join(", ");
 }

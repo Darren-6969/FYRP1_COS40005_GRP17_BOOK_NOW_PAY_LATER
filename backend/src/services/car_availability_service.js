@@ -134,7 +134,8 @@ export async function loadAvailability(
 
   for (const listing of listings) {
     const remaining = new Map(days.map((d) => [d, listing.quantity]));
-    result.set(listing.id, { remaining });
+    const held = new Map(days.map((d) => [d, 0]));
+    result.set(listing.id, { remaining, held });
   }
 
   for (const a of allocations) {
@@ -187,6 +188,7 @@ export async function loadAvailability(
     for (const date of occupiedDates(b)) {
       if (!entry.remaining.has(date)) continue;
       entry.remaining.set(date, entry.remaining.get(date) - 1);
+      entry.held.set(date, entry.held.get(date) + 1);
     }
   }
 
@@ -199,6 +201,27 @@ export async function loadAvailability(
 export function summarise(entry, today = klToday()) {
   const bookedDates = [...entry.remaining].filter(([, n]) => n <= 0).map(([d]) => d);
   return { bookedDates, availableFrom: null, remainingToday: entry.remaining.get(today) ?? 0 };
+}
+
+// Operator listing card: cars free and held today, plus the dates in the
+// next OPERATOR_STOCK_DAYS with no car left (bookings or Daily Stock blocks).
+export const OPERATOR_STOCK_DAYS = 60;
+
+export function operatorStockSummary(entry, today = klToday()) {
+  if (!entry) return { availableToday: 0, heldToday: 0, soldOutDates: [] };
+  return {
+    availableToday: Math.max(0, entry.remaining.get(today) ?? 0),
+    heldToday: entry.held?.get(today) ?? 0,
+    soldOutDates: [...entry.remaining].filter(([, n]) => n <= 0).map(([d]) => d),
+  };
+}
+
+export async function operatorStockSummaries(listings, db = prisma) {
+  const today = klToday();
+  const map = await loadAvailability(listings, today, addDays(today, OPERATOR_STOCK_DAYS), db);
+  const out = new Map();
+  for (const [id, entry] of map) out.set(id, operatorStockSummary(entry, today));
+  return out;
 }
 
 export async function horizonAvailability(listings, db = prisma) {

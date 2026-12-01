@@ -4168,6 +4168,19 @@
   font-weight: 800;
 }
 
+/* Sold-out dates under the stock boxes (live count, next 60 days) */
+.operator-listing-soldout {
+  margin: 10px 0 0;
+
+  color: #8591a5;
+  font-size: 12px;
+  font-weight: 600;
+}
+
+.operator-listing-soldout.has-dates {
+  color: #b42318;
+}
+
 /* =========================================================
    ACTIONS
 ========================================================= */
