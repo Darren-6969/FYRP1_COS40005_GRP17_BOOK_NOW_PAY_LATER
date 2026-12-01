@@ -137,10 +137,7 @@ export default function OperatorBookingDetail() {
 
     await loadBooking();
   } catch (err) {
-    alert(
-      err.response?.data?.message ||
-        "Booking action failed"
-    );
+    alert(acceptErrorText(err));
   } finally {
     setActionLoading("");
   }
@@ -877,10 +874,18 @@ export default function OperatorBookingDetail() {
         <h3>Customer</h3>
 
         <div className="booking-clean-customer">
-          <div className="operator-avatar-large">
-            {(booking.customer?.name ||
-              "C").charAt(0)}
-          </div>
+          {booking.customer?.profileImageUrl ? (
+            <img
+              className="operator-avatar-large is-photo"
+              src={booking.customer.profileImageUrl}
+              alt={`${booking.customer?.name || "Customer"}'s profile picture`}
+            />
+          ) : (
+            <div className="operator-avatar-large" aria-hidden="true">
+              {(booking.customer?.name ||
+                "C").charAt(0).toUpperCase()}
+            </div>
+          )}
 
           <div>
             <strong>
@@ -2466,4 +2471,23 @@ function buildAttentionItems({
   return items.sort(
     (a, b) => (a.tone === "danger" ? 0 : 1) - (b.tone === "danger" ? 0 : 1)
   );
+}
+
+// Accept and reject errors, by code (never by message text).
+function acceptErrorText(err) {
+  const data = err.response?.data || {};
+  if (data.code === "STOCK_UNAVAILABLE") {
+    const dates = (data.details?.dates || []).map((plain) =>
+      new Intl.DateTimeFormat("en-MY", { day: "numeric", month: "short", timeZone: "UTC" }).format(
+        new Date(`${plain}T00:00:00Z`)
+      )
+    );
+    return `This car is no longer free on ${
+      dates.length ? dates.join(", ") : "some of the booked dates"
+    }. Suggest another car or reject the request.`;
+  }
+  if (data.code === "BOOKING_NOT_PENDING") {
+    return "This request is no longer waiting for you. Refresh the page to see its current status.";
+  }
+  return data.message || "Booking action failed";
 }

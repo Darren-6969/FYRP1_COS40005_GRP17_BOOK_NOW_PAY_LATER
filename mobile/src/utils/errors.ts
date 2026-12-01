@@ -42,6 +42,17 @@ const KNOWN: Record<string, { title: string; message?: string; retryable: boolea
     message: 'Your earlier request is still being processed. Check again in a moment.',
     retryable: true,
   },
+  // Accepting a request: the stock recheck and the pending-only rule.
+  STOCK_UNAVAILABLE: {
+    title: 'Car no longer free',
+    message: 'This car is no longer free on some of the booked dates. Suggest another car or decline the request.',
+    retryable: false,
+  },
+  BOOKING_NOT_PENDING: {
+    title: 'Request already answered',
+    message: 'This request is no longer waiting for you. Pull down to refresh and see its current status.',
+    retryable: false,
+  },
   NOT_FOUND: { title: 'Not found', retryable: false },
   FORBIDDEN: { title: "You don't have access to this", retryable: false },
 };

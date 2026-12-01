@@ -12,6 +12,7 @@ import {
 } from "./payment_schedule_entry_service.js";
 import { depositFor } from "./car_pricing_service.js";
 import { transitionBookingStatus } from "./booking_status_service.js";
+import { assertBookingStockHeld } from "./car_availability_service.js";
 import { getDefaultCreditProfile } from "./customer_credit_service.js";
 import {
   applyDownPaymentFloor,
@@ -463,6 +464,10 @@ console.log(
   // =========================================================
   const result = await prisma.$transaction(
     async (tx) => {
+      // No overselling: recheck the booking's stock under the listing lock
+      // before any payment or status change.
+      await assertBookingStockHeld(tx, booking.id);
+
       console.log(
         "5️⃣ ACCEPT: creating payment"
       );

@@ -203,6 +203,61 @@ export function summarise(entry, today = klToday()) {
   return { bookedDates, availableFrom: null, remainingToday: entry.remaining.get(today) ?? 0 };
 }
 
+// Dates where the stock is already over-held. Use it for a booking that is
+// itself counted in `remaining`: its own hold leaves 0, which is fine; below 0
+// means more bookings hold the car than there are cars.
+export function oversoldDates(dates, remaining) {
+  return dates.filter((date) => (remaining.get(date) ?? 0) < 0);
+}
+
+/**
+ * Accepting a booking rechecks its stock under the listing lock, the same way
+ * booking creation does (no overselling). Call inside the accept transaction.
+ * A normal pending request already holds its car, so this only refuses stock
+ * that was oversold some other way (old data, a race, a path not yet found).
+ */
+export async function assertBookingStockHeld(tx, bookingId) {
+  const booking = await tx.booking.findUnique({
+    where: { id: bookingId },
+    select: {
+      id: true,
+      status: true,
+      serviceType: true,
+      listingId: true,
+      pickupDate: true,
+      returnDate: true,
+      alternativeListingId: true,
+      alternativePickupDate: true,
+      alternativeReturnDate: true,
+    },
+  });
+  if (!booking || booking.serviceType === "DRIVER") return;
+
+  const hold = effectiveHold(booking);
+  const dates = occupiedDates(hold);
+  if (!hold.listingId || !dates.length) return;
+
+  await tx.$queryRaw`SELECT id FROM "Listing" WHERE id = ${hold.listingId} FOR UPDATE`;
+
+  const listing = await tx.listing.findUnique({
+    where: { id: hold.listingId },
+    select: { id: true, quantity: true },
+  });
+  if (!listing) return;
+
+  const stock = (await loadAvailability([listing], dates[0], addDays(dates[dates.length - 1], 1), tx)).get(
+    listing.id
+  );
+  const short = oversoldDates(dates, stock.remaining);
+  if (short.length) {
+    const error = new Error("This car is no longer free on some of the booked dates.");
+    error.statusCode = 409;
+    error.appCode = "STOCK_UNAVAILABLE";
+    error.details = { dates: short };
+    throw error;
+  }
+}
+
 // Operator listing card: cars free and held today, plus the dates in the
 // next OPERATOR_STOCK_DAYS with no car left (bookings or Daily Stock blocks).
 export const OPERATOR_STOCK_DAYS = 60;

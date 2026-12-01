@@ -5585,9 +5585,25 @@
   width: 43px;
   height: 43px;
 
+  display: grid;
+  place-items: center;
+
+  border-radius: 50%;
+
+  background: #2563eb;
+  color: #ffffff;
+
   font-size: 16px;
+  font-weight: 800;
 
   flex-shrink: 0;
+}
+
+.booking-clean-customer
+.operator-avatar-large.is-photo {
+  object-fit: cover;
+
+  background: #e8edf5;
 }
 
 .booking-clean-customer strong {

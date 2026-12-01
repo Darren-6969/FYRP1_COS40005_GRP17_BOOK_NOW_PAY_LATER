@@ -239,6 +239,14 @@ function mapInvoice(invoice) {
   };
 }
 
+// Only image data URLs (never SVG, which can carry script) and https links,
+// the same rule the profile upload applies.
+function safeProfileImage(value) {
+  if (typeof value !== "string" || !value) return null;
+  if (value.startsWith("data:image/svg")) return null;
+  return value.startsWith("data:image/") || value.startsWith("https://") ? value : null;
+}
+
 // Customer with this booking's latest licence flattened into the fields the
 // operator booking page reads. NOT_SUBMITTED when nothing was attached.
 function mapBookingCustomer(customer, latest = null) {
@@ -1936,6 +1944,17 @@ export async function getOperatorBookingById(req, res, next) {
       return res.status(404).json({ message: "Booking not found" });
     }
 
+    // The customer's profile picture, for this page only: it can be a large
+    // data URL, so the shared booking include (used by lists) leaves it out.
+    // The booking is already scoped to this operator.
+    if (booking.customer?.id) {
+      const profile = await prisma.user.findUnique({
+        where: { id: booking.customer.id },
+        select: { profileImageUrl: true },
+      });
+      booking.customer.profileImageUrl = safeProfileImage(profile?.profileImageUrl);
+    }
+
     const timeline = await prisma.auditLog.findMany({
       where: {
         entityType: "Booking",
@@ -1966,6 +1985,15 @@ export async function acceptBooking(req, res, next) {
   try {
     const booking = await findOperatorBooking(req, req.params.id);
     if (!booking) return res.status(404).json({ message: "Booking not found" });
+
+    // Operators accept requests only. A suggested alternative is accepted by
+    // the customer (customer_controller.acceptAlternativeBooking).
+    if (booking.status !== "PENDING") {
+      const error = new Error("Only pending requests can be accepted.");
+      error.statusCode = 409;
+      error.appCode = "BOOKING_NOT_PENDING";
+      throw error;
+    }
 
     const { booking: updatedBooking, payment, invoice } =
       await acceptBookingAndRequestPayment({

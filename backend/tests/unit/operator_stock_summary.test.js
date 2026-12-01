@@ -48,3 +48,20 @@ test("a listing with no entry shows nothing free", () => {
     soldOutDates: [],
   });
 });
+
+import { oversoldDates } from "../../src/services/car_availability_service.js";
+
+test("accepting the request that holds the last car is allowed", () => {
+  // The booking counts itself, so taking the only car leaves 0, not below.
+  const remaining = new Map([["2026-12-02", 0]]);
+  assert.deepEqual(oversoldDates(["2026-12-02"], remaining), []);
+});
+
+test("accepting is refused on dates already oversold, and lists them", () => {
+  const remaining = new Map([
+    ["2026-12-02", 0],
+    ["2026-12-03", -1],
+    ["2026-12-04", 1],
+  ]);
+  assert.deepEqual(oversoldDates(["2026-12-02", "2026-12-03", "2026-12-04"], remaining), ["2026-12-03"]);
+});

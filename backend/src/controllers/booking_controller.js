@@ -214,6 +214,14 @@ export async function acceptBooking(req, res, next) {
       return res.status(403).json({ message: "Forbidden: you can only manage bookings in your organisation" });
     }
 
+    // Sellers accept requests only; a suggested alternative is the customer's to accept.
+    if (booking.status !== "PENDING") {
+      const error = new Error("Only pending requests can be accepted.");
+      error.statusCode = 409;
+      error.appCode = "BOOKING_NOT_PENDING";
+      throw error;
+    }
+
     const { booking: updated } = await acceptBookingAndRequestPayment({
       booking,
       actorUserId: req.user.id,
