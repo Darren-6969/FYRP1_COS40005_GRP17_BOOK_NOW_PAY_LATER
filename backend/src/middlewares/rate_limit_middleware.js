@@ -3,7 +3,7 @@ import rateLimit from "express-rate-limit";
 // OWASP 2025 A07 – Authentication failures: strict limit on login/register
 export const authLimiter = rateLimit({
   windowMs: 15 * 60 * 1000, // 15 min
-  max: 10,
+  max: 20,
   standardHeaders: true,
   legacyHeaders: false,
   message: { message: "Too many attempts. Please try again after 15 minutes." },
