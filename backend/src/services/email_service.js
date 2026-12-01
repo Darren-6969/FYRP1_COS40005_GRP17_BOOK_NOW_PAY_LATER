@@ -15,6 +15,7 @@ import nodemailer from "nodemailer";
 import prisma from "../config/db.js";
 import { preferenceColumnFor, optOutReason } from "./email_preferences.js";
 import { isReservedTestAddress, resolveProvider } from "./email_provider.js";
+import { brandedEmail } from "./email_templates.js";
 
 export { isReservedTestAddress, getSmtpConfiguration, resolveProvider } from "./email_provider.js";
 
@@ -116,7 +117,7 @@ export async function sendEmail({
     const providerResponse = await deliver(provider, {
       to: deliverable,
       subject,
-      html,
+      html: brandedEmail(html),
       text,
     });
 

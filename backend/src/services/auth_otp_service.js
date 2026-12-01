@@ -64,8 +64,8 @@ export async function sendOtp({ user, purpose }) {
   const result = await sendEmail({
     to: recipient,
     subject: isEmailVerification
-      ? "Verify your Book Now Pay Later email"
-      : "Your Book Now Pay Later sign-in code",
+      ? "Verify your DriveNowMY email"
+      : "Your DriveNowMY sign-in code",
     type: "AUTHENTICATION_OTP",
     userId: user.id,
     text: `Your verification code is ${code}. It expires in 10 minutes.`,

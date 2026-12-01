@@ -39,7 +39,7 @@ async function ensureConfig(operatorId) {
       paymentDeadlineDays: platformSettings.defaultPaymentDeadlineDays,
       allowReceiptUpload: true,
       autoCancelOverdue: true,
-      invoiceFooterText: "Thank you for using Book Now Pay Later.",
+      invoiceFooterText: "Thank you for booking with DriveNowMY.",
       manualPaymentNote: "Please upload your DuitNow/SPay receipt after payment.",
     },
     include: {

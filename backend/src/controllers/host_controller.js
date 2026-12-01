@@ -370,7 +370,7 @@ async function createBookingFromIntent(intent, user) {
   await notifyCustomerByBooking({
     booking,
     title: "Booking request sent",
-    message: `Your BNPL booking ${booking.bookingCode} has been submitted and is waiting for operator review.`,
+    message: `Your booking ${booking.bookingCode} has been submitted and is waiting for operator review.`,
     type: "BOOKING_REQUEST_RECEIVED",
     emailSubject: `Booking Request Sent - ${booking.bookingCode}`,
     emailHtml: bookingRequestReceivedTemplate({
@@ -898,13 +898,13 @@ export async function requestHostOtp(req, res, next) {
 
     await sendEmail({
       to: req.user.email,
-      subject: "Your BNPL verification code",
+      subject: "Your DriveNowMY verification code",
       type: "OTP_VERIFICATION",
       userId: req.user.id,
-      text: `Your BNPL verification code is ${otp}. It expires in 10 minutes.`,
+      text: `Your DriveNowMY verification code is ${otp}. It expires in 10 minutes.`,
       html: `<div style="font-family:Arial,sans-serif;line-height:1.6;">
         <h2>Verification code</h2>
-        <p>Use this code to continue your BNPL booking:</p>
+        <p>Use this code to continue your booking:</p>
         <p style="font-size:28px;font-weight:bold;letter-spacing:4px;">${otp}</p>
         <p>This code expires in 10 minutes.</p>
       </div>`,

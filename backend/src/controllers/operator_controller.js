@@ -581,14 +581,14 @@ export async function createOperator(req, res, next) {
     if (sendWelcomeEmail) {
       await sendEmail({
         to: result.user.email,
-        subject: "Your BNPL Operator Account Has Been Created",
+        subject: "Your DriveNowMY operator account has been created",
         type: "OPERATOR_ACCOUNT_CREATED",
         relatedEntityType: "Operator",
         relatedEntityId: result.operator.id,
         userId: result.user.id,
         html: `
           <div style="font-family:Arial,sans-serif;line-height:1.6;">
-            <h2>BNPL Operator Account Created</h2>
+            <h2>Operator account created</h2>
             <p>Hello ${result.user.name},</p>
             <p>Your operator account for <strong>${result.operator.companyName}</strong> has been created.</p>
 
@@ -4965,14 +4965,14 @@ export async function createOperatorUser(req, res, next) {
     if (sendWelcomeEmail) {
       await sendEmail({
         to: user.email,
-        subject: "Your BNPL Operator Staff Account Has Been Created",
+        subject: "Your DriveNowMY staff account has been created",
         type: "OPERATOR_STAFF_ACCOUNT_CREATED",
         relatedEntityType: "User",
         relatedEntityId: user.id,
         userId: user.id,
         html: `
           <div style="font-family:Arial,sans-serif;line-height:1.6;">
-            <h2>BNPL Operator Account Created</h2>
+            <h2>Operator account created</h2>
             <p>Hello ${user.name},</p>
             <p>Your account for <strong>${operator.companyName}</strong> has been created.</p>
 

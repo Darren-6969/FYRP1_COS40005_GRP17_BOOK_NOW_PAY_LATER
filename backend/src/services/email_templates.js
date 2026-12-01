@@ -1,4 +1,5 @@
 import { escapeHtml } from "../utils/escapeHTML.js";
+import { BRAND } from "../constants/brand.js";
 
 function formatMoney(value) {
   return new Intl.NumberFormat("en-MY", {
@@ -99,68 +100,132 @@ function isPublicImageUrl(url) {
   return typeof url === "string" && /^https:\/\/.+/i.test(url);
 }
 
-function baseTemplate({ title, body, buttonText, buttonUrl, operator, footerText }) {  const logoHtml = isPublicImageUrl(operator?.logoUrl)
-    ? `<img src="${operator.logoUrl}" alt="Company Logo" style="width:72px;height:72px;object-fit:contain;border-radius:18px;background:#ffffff;margin-bottom:12px;" />`
-    : `<div style="width:72px;height:72px;border-radius:18px;background:#2563eb;color:white;display:inline-block;text-align:center;line-height:72px;font-weight:900;margin-bottom:12px;">BNPL</div>`;
+// DriveNowMY email colours, taken from the public site.
+const C = {
+  ground: "#0f1a17",
+  page: "#eef1ec",
+  card: "#ffffff",
+  ink: "#0f1a17",
+  text: "#3d4a45",
+  label: "#5b6b64",
+  line: "#e1e7e3",
+  soft: "#f5f7f5",
+  brand: "#2a6b5c",
+  brandSoft: "#e3efeb",
+  accent: "#f0a063",
+};
 
-  const companyName = escapeHtml(operator?.companyName || "Book Now Pay Later");
+const FONT = "Arial,Helvetica,sans-serif";
+
+// Marks HTML that already has the branded layout, so sendEmail does not wrap it twice.
+export const BRANDED_LAYOUT_MARK = "<!-- drivenowmy-layout -->";
+
+// Public https address of the web site, or null on local development.
+function siteUrl() {
+  const url = String(process.env.FRONTEND_URL || "").replace(/\/+$/, "");
+  return isPublicImageUrl(url) ? url : null;
+}
+
+function brandHeader() {
+  const base = siteUrl();
+  const word = `<span style="color:#ffffff;">${BRAND.name}</span><span style="color:${C.accent};">${BRAND.suffix}</span>`;
+  const mark = base
+    ? `<td style="padding-right:12px;vertical-align:middle;"><img src="${base}${BRAND.emailLogoPath}" width="40" height="40" alt="" style="display:block;width:40px;height:40px;border:0;" /></td>`
+    : "";
+
   return `
-    <div style="margin:0;padding:0;background:#eef4ff;font-family:Arial,Helvetica,sans-serif;color:#0f172a;">
-      <div style="max-width:860px;margin:0 auto;padding:34px 18px;">
-        <div style="background:#ffffff;border:1px solid #dbeafe;border-radius:28px;overflow:hidden;box-shadow:0 24px 70px rgba(15,23,42,0.10);">
-          
-          <div style="padding:28px 32px;background:linear-gradient(135deg,#f8fbff 0%,#eff6ff 100%);border-bottom:1px solid #e2e8f0;">
-            ${logoHtml}
+    <table role="presentation" cellpadding="0" cellspacing="0" border="0">
+      <tr>
+        ${mark}
+        <td style="vertical-align:middle;font-family:${FONT};font-size:20px;font-weight:700;letter-spacing:-0.3px;">
+          ${base ? `<a href="${base}" style="text-decoration:none;">${word}</a>` : word}
+        </td>
+      </tr>
+    </table>
+  `;
+}
 
-            <p style="margin:0 0 8px;color:#2563eb;font-size:12px;font-weight:900;letter-spacing:.12em;text-transform:uppercase;">
-              ${companyName}
-            </p>
+function actionButton(text, url) {
+  if (!text || !url) return "";
+  return `
+    <table role="presentation" cellpadding="0" cellspacing="0" border="0" style="margin-top:24px;">
+      <tr>
+        <td bgcolor="${C.accent}" style="background:${C.accent};border-radius:999px;">
+          <a href="${url}" style="display:inline-block;padding:14px 26px;font-family:${FONT};font-size:15px;font-weight:700;line-height:1;color:${C.ink};text-decoration:none;border-radius:999px;">
+            ${escapeHtml(text)}
+          </a>
+        </td>
+      </tr>
+    </table>
+  `;
+}
 
-            <h1 style="margin:0;font-size:28px;line-height:1.2;color:#0f172a;">
-              ${escapeHtml(title)}
-            </h1>
-          </div>
+function baseTemplate({ title, body, buttonText, buttonUrl, operator, footerText }) {
+  const operatorName = operator?.companyName ? escapeHtml(operator.companyName) : "";
+  const sentBy = operatorName
+    ? `Sent by ${BRAND.fullName} on behalf of ${operatorName}.`
+    : `This is an automated email from ${BRAND.fullName}.`;
+  const hasHeading = Boolean(title || operatorName);
 
-          <div style="padding:30px 32px;font-size:14px;line-height:1.65;color:#334155;">
-            ${body}
+  return `${BRANDED_LAYOUT_MARK}
+    <div style="margin:0;padding:0;background:${C.page};">
+      <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" bgcolor="${C.page}" style="background:${C.page};">
+        <tr>
+          <td align="center" style="padding:32px 16px;">
+            <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="max-width:640px;background:${C.card};border:1px solid ${C.line};border-radius:16px;border-collapse:separate;overflow:hidden;">
+              <tr>
+                <td bgcolor="${C.ground}" style="background:${C.ground};padding:20px 32px;border-radius:16px 16px 0 0;">
+                  ${brandHeader()}
+                </td>
+              </tr>
 
-            ${
-              buttonText && buttonUrl
-                ? `
-                  <div style="margin-top:26px;">
-                    <a href="${buttonUrl}" style="display:inline-block;background:#2563eb;color:#ffffff;text-decoration:none;padding:14px 22px;border-radius:16px;font-weight:900;">
-                      ${buttonText}
-                    </a>
-                  </div>
-                `
-                : ""
-            }
-          </div>
+              ${
+                hasHeading
+                  ? `
+              <tr>
+                <td style="padding:32px 32px 0;font-family:${FONT};">
+                  ${operatorName ? `<p style="margin:0 0 8px;color:${C.brand};font-size:12px;font-weight:700;letter-spacing:1.2px;text-transform:uppercase;">${operatorName}</p>` : ""}
+                  ${title ? `<h1 style="margin:0;color:${C.ink};font-size:24px;line-height:1.3;font-weight:700;">${escapeHtml(title)}</h1>` : ""}
+                </td>
+              </tr>`
+                  : ""
+              }
 
-          <div style="padding:18px 32px;background:#f8fafc;border-top:1px solid #e2e8f0;">
-          <div style="padding:18px 32px;background:#f8fafc;border-top:1px solid #e2e8f0;">
-            ${
-              footerText
-                ? `<p style="margin:0 0 8px;color:#475569;font-size:13px;line-height:1.6;">${escapeHtml(footerText)}</p>`
-                : ""
-            }
-            <p style="margin:0;color:#94a3b8;font-size:12px;line-height:1.5;">
-              This is an automated email from ${companyName}.
-            </p>
-          </div>
-        </div>
-      </div>
+              <tr>
+                <td style="padding:${hasHeading ? "20px" : "32px"} 32px 32px;font-family:${FONT};font-size:15px;line-height:1.6;color:${C.text};">
+                  ${body}
+                  ${actionButton(buttonText, buttonUrl)}
+                </td>
+              </tr>
+
+              <tr>
+                <td bgcolor="${C.soft}" style="background:${C.soft};padding:20px 32px;border-top:1px solid ${C.line};border-radius:0 0 16px 16px;font-family:${FONT};">
+                  ${footerText ? `<p style="margin:0 0 8px;color:${C.text};font-size:13px;line-height:1.6;">${escapeHtml(footerText)}</p>` : ""}
+                  <p style="margin:0;color:${C.label};font-size:12px;line-height:1.5;">${sentBy}</p>
+                </td>
+              </tr>
+            </table>
+          </td>
+        </tr>
+      </table>
     </div>
   `;
 }
 
+// Puts plain HTML from other modules (password reset, sign-in codes and so on)
+// inside the branded layout. HTML that already has the layout is left alone.
+export function brandedEmail(html, options = {}) {
+  if (!html || html.includes(BRANDED_LAYOUT_MARK)) return html;
+  return baseTemplate({ ...options, body: html });
+}
+
 function badge(label, type = "blue") {
   const colors = {
-    blue: ["#dbeafe", "#1d4ed8"],
+    blue: [C.brandSoft, C.brand],
     green: ["#dcfce7", "#15803d"],
     yellow: ["#fef3c7", "#b45309"],
     red: ["#fee2e2", "#b91c1c"],
-    gray: ["#e5e7eb", "#374151"],
+    gray: ["#e1e7e3", "#3d4a45"],
   };
 
   const [bg, color] = colors[type] || colors.blue;
@@ -178,30 +243,30 @@ function documentHeader({ title, number, dateLabel, dateValue, operator }) {
       <tr>
         <td style="vertical-align:top;">
           ${
-            operator?.logoUrl
-              ? `<img src="${operator.logoUrl}" alt="Merchant Logo" style="width:70px;height:70px;object-fit:contain;border-radius:18px;margin-bottom:10px;" />`
-              : `<div style="width:70px;height:70px;border-radius:18px;background:#2563eb;color:white;display:inline-block;text-align:center;line-height:70px;font-weight:900;margin-bottom:10px;">BNPL</div>`
+            isPublicImageUrl(operator?.logoUrl)
+              ? `<img src="${operator.logoUrl}" width="64" height="64" alt="${escapeHtml(operator?.companyName || "Operator")} logo" style="display:block;width:64px;height:64px;object-fit:contain;border-radius:12px;margin-bottom:10px;" />`
+              : ""
           }
-          <h2 style="margin:0;color:#0f172a;font-size:26px;">${title}</h2>
-          <p style="margin:6px 0 0;color:#64748b;font-weight:700;">
-            ${safe(operator?.companyName, "Merchant")}
+          <h2 style="margin:0;color:#0f1a17;font-size:26px;">${title}</h2>
+          <p style="margin:6px 0 0;color:#5b6b64;font-weight:700;">
+            ${safe(operator?.companyName, "Operator")}
           </p>
-          <p style="margin:4px 0 0;color:#64748b;">
+          <p style="margin:4px 0 0;color:#5b6b64;">
             ${safe(operator?.email, "")}
             ${safe(operator?.phone, "") ? ` · ${escapeHtml(operator.phone)}` : ""}          </p>
         </td>
 
         <td style="vertical-align:top;text-align:right;">
-          <p style="margin:0;color:#64748b;font-size:12px;font-weight:800;text-transform:uppercase;">
+          <p style="margin:0;color:#5b6b64;font-size:12px;font-weight:800;text-transform:uppercase;">
             Reference No.
           </p>
-          <p style="margin:4px 0 16px;color:#0f172a;font-size:20px;font-weight:900;">
+          <p style="margin:4px 0 16px;color:#0f1a17;font-size:20px;font-weight:900;">
             ${number}
           </p>
-          <p style="margin:0;color:#64748b;font-size:12px;font-weight:800;text-transform:uppercase;">
+          <p style="margin:0;color:#5b6b64;font-size:12px;font-weight:800;text-transform:uppercase;">
             ${dateLabel}
           </p>
-          <p style="margin:4px 0 0;color:#0f172a;font-weight:800;">
+          <p style="margin:4px 0 0;color:#0f1a17;font-weight:800;">
             ${dateValue}
           </p>
         </td>
@@ -212,9 +277,9 @@ function documentHeader({ title, number, dateLabel, dateValue, operator }) {
 
 function infoCard(title, content) {
   return `
-    <div style="background:#f8fafc;border:1px solid #e2e8f0;border-radius:18px;padding:18px;">
-      <h3 style="margin:0 0 10px;color:#0f172a;font-size:16px;">${title}</h3>
-      <div style="color:#475569;font-size:14px;line-height:1.65;">
+    <div style="background:#f5f7f5;border:1px solid #e1e7e3;border-radius:18px;padding:18px;">
+      <h3 style="margin:0 0 10px;color:#0f1a17;font-size:16px;">${title}</h3>
+      <div style="color:#3d4a45;font-size:14px;line-height:1.65;">
         ${content}
       </div>
     </div>
@@ -238,16 +303,16 @@ function twoColumnSection(left, right) {
 
 function breakdownTable(rows) {
   return `
-    <table style="width:100%;border-collapse:collapse;border:1px solid #e2e8f0;border-radius:18px;overflow:hidden;margin-top:12px;">
+    <table style="width:100%;border-collapse:collapse;border:1px solid #e1e7e3;border-radius:18px;overflow:hidden;margin-top:12px;">
       <tbody>
         ${rows
           .map(
             (row, index) => `
-              <tr style="background:${index % 2 === 0 ? "#ffffff" : "#f8fafc"};">
-                <td style="padding:13px 16px;color:#64748b;border-bottom:1px solid #e2e8f0;">
+              <tr style="background:${index % 2 === 0 ? "#ffffff" : "#f5f7f5"};">
+                <td style="padding:13px 16px;color:#5b6b64;border-bottom:1px solid #e1e7e3;">
                   ${row.label}
                 </td>
-                <td style="padding:13px 16px;color:#0f172a;text-align:right;border-bottom:1px solid #e2e8f0;font-weight:${row.strong ? "900" : "800"};">
+                <td style="padding:13px 16px;color:#0f1a17;text-align:right;border-bottom:1px solid #e1e7e3;font-weight:${row.strong ? "900" : "800"};">
                   ${row.value}
                 </td>
               </tr>
@@ -297,7 +362,7 @@ export function bookingSubmittedTemplate({ booking, operatorUrl }) {
     operator: booking?.operator,
     body: `
       <p style="margin-top:0;">Dear Operator,</p>
-      <p>A new BNPL booking request has been submitted and is waiting for your review.</p>
+      <p>A new booking request has been submitted and is waiting for your review.</p>
       ${bookingTable(booking)}
     `,
   });
@@ -379,8 +444,8 @@ export function paymentRequestTemplate({
       ${
         paymentInstructions
           ? `
-            <h3 style="margin:22px 0 10px;color:#0f172a;">How to Pay</h3>
-            <div style="background:#eff6ff;border:1px solid #dbeafe;border-radius:16px;padding:16px;color:#1e3a8a;white-space:pre-line;">${escapeHtml(paymentInstructions)}</div>
+            <h3 style="margin:22px 0 10px;color:#0f1a17;">How to Pay</h3>
+            <div style="background:#e3efeb;border:1px solid #cfe3dc;border-radius:12px;padding:16px;color:#0f1a17;white-space:pre-line;">${escapeHtml(paymentInstructions)}</div>
           `
           : ""
       }
@@ -403,10 +468,10 @@ export function alternativeSuggestionTemplate({ booking, customerUrl, introText,
           : `<p>The original booking option is unavailable. The operator has suggested an alternative option.</p>`
       }
 
-      <h3 style="margin:22px 0 10px;color:#0f172a;">Original Booking</h3>
+      <h3 style="margin:22px 0 10px;color:#0f1a17;">Original Booking</h3>
       ${bookingTable(booking)}
 
-      <h3 style="margin:22px 0 10px;color:#0f172a;">Suggested Alternative</h3>
+      <h3 style="margin:22px 0 10px;color:#0f1a17;">Suggested Alternative</h3>
       ${breakdownTable([
         {
           label: "Alternative Service",
@@ -550,8 +615,8 @@ export function merchantPaymentConfirmedTemplate({
     buttonUrl: operatorUrl,
     operator: booking?.operator,
     body: `
-      <p style="margin-top:0;">Dear Merchant,</p>
-      <p>A customer payment has been confirmed for the following BNPL booking.</p>
+      <p style="margin-top:0;">Dear Operator,</p>
+      <p>A customer payment has been confirmed for the following booking.</p>
 
       ${twoColumnSection(
         infoCard(
@@ -649,7 +714,7 @@ export function invoiceSentTemplate({ invoice, booking, customerUrl, paymentInst
         )
       )}
 
-      <h3 style="margin:24px 0 10px;color:#0f172a;">Booking Summary</h3>
+      <h3 style="margin:24px 0 10px;color:#0f1a17;">Booking Summary</h3>
       ${breakdownTable([
         {
           label: "Booking Reference",
@@ -673,7 +738,7 @@ export function invoiceSentTemplate({ invoice, booking, customerUrl, paymentInst
         },
       ])}
 
-      <h3 style="margin:24px 0 10px;color:#0f172a;">Payment Breakdown</h3>
+      <h3 style="margin:24px 0 10px;color:#0f1a17;">Payment Breakdown</h3>
       ${breakdownTable([
         {
           label: "Subtotal",
@@ -694,8 +759,8 @@ export function invoiceSentTemplate({ invoice, booking, customerUrl, paymentInst
         },
       ])}
 
-      <h3 style="margin:24px 0 10px;color:#0f172a;">Payment Status</h3>
-      <div style="background:#f8fafc;border:1px solid #e2e8f0;border-radius:18px;padding:18px;">
+      <h3 style="margin:24px 0 10px;color:#0f1a17;">Payment Status</h3>
+      <div style="background:#f5f7f5;border:1px solid #e1e7e3;border-radius:18px;padding:18px;">
         <p style="margin:0 0 12px;">Current Status: ${badge(
           status,
           status === "PAID"
@@ -709,7 +774,7 @@ export function invoiceSentTemplate({ invoice, booking, customerUrl, paymentInst
 
         <table style="width:100%;border-collapse:collapse;">
           <tr>
-            <td style="padding:8px 0;color:#64748b;">Invoice Issued</td>
+            <td style="padding:8px 0;color:#5b6b64;">Invoice Issued</td>
             <td style="padding:8px 0;text-align:right;font-weight:800;">
               ${formatDateTime(invoice?.issuedAt || invoice?.createdAt)}
             </td>
@@ -718,7 +783,7 @@ export function invoiceSentTemplate({ invoice, booking, customerUrl, paymentInst
             booking?.payment?.paidAt
               ? `
                 <tr>
-                  <td style="padding:8px 0;color:#64748b;">Payment Received</td>
+                  <td style="padding:8px 0;color:#5b6b64;">Payment Received</td>
                   <td style="padding:8px 0;text-align:right;font-weight:800;">
                     ${formatDateTime(booking.payment.paidAt)}
                   </td>
@@ -732,8 +797,8 @@ export function invoiceSentTemplate({ invoice, booking, customerUrl, paymentInst
       ${
         paymentInstructions && status !== "PAID"
           ? `
-            <h3 style="margin:24px 0 10px;color:#0f172a;">How to Pay</h3>
-            <div style="background:#eff6ff;border:1px solid #dbeafe;border-radius:16px;padding:16px;color:#1e3a8a;white-space:pre-line;">${escapeHtml(paymentInstructions)}</div>
+            <h3 style="margin:24px 0 10px;color:#0f1a17;">How to Pay</h3>
+            <div style="background:#e3efeb;border:1px solid #cfe3dc;border-radius:12px;padding:16px;color:#0f1a17;white-space:pre-line;">${escapeHtml(paymentInstructions)}</div>
           `
           : ""
       }
@@ -794,7 +859,7 @@ export function paymentReceiptTemplate({ booking, payment, customerUrl }) {
         )
       )}
 
-      <h3 style="margin:24px 0 10px;color:#0f172a;">Summary</h3>
+      <h3 style="margin:24px 0 10px;color:#0f1a17;">Summary</h3>
       ${breakdownTable([
         {
           label: "Total Booking Value",
@@ -815,11 +880,11 @@ export function paymentReceiptTemplate({ booking, payment, customerUrl }) {
         },
       ])}
 
-      <div style="margin-top:20px;padding:16px;border-radius:18px;background:#eff6ff;color:#1d4ed8;text-align:center;font-weight:900;">
+      <div style="margin-top:20px;padding:16px;border-radius:18px;background:#e3efeb;color:#2a6b5c;text-align:center;font-weight:900;">
         This receipt is computer-generated and is valid without signature.
       </div>
 
-      <p style="margin:16px 0 0;color:#64748b;font-size:13px;">
+      <p style="margin:16px 0 0;color:#5b6b64;font-size:13px;">
         Operator Contact: ${safe(operator?.email, "-")}
         ${operator?.phone ? ` · ${escapeHtml(operator.phone)}` : ""}
     `,
@@ -966,8 +1031,8 @@ export function subscriptionNoticeTemplate({
     .map(
       (fact) => `
         <tr>
-          <td style="padding:9px 0;color:#64748b;width:42%;">${escapeHtml(fact.label)}</td>
-          <td style="padding:9px 0;font-weight:800;color:#0f172a;">${escapeHtml(fact.value)}</td>
+          <td style="padding:9px 0;color:#5b6b64;width:42%;">${escapeHtml(fact.label)}</td>
+          <td style="padding:9px 0;font-weight:800;color:#0f1a17;">${escapeHtml(fact.value)}</td>
         </tr>`
     )
     .join("");
@@ -985,7 +1050,7 @@ export function subscriptionNoticeTemplate({
 
       ${
         factRows
-          ? `<table style="width:100%;border-collapse:collapse;margin:18px 0;border-top:1px solid #e2e8f0;border-bottom:1px solid #e2e8f0;">${factRows}</table>`
+          ? `<table style="width:100%;border-collapse:collapse;margin:18px 0;border-top:1px solid #e1e7e3;border-bottom:1px solid #e1e7e3;">${factRows}</table>`
           : ""
       }
     `,

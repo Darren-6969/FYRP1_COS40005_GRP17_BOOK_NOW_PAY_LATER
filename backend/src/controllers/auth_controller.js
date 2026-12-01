@@ -3,6 +3,7 @@ import jwt from "jsonwebtoken";
 import crypto from "crypto";
 import prisma from "../config/db.js";
 import { generateUserCode } from "../services/userCode.js";
+import { brandedEmail } from "../services/email_templates.js";
 import { sendEmail } from "../services/email_service.js";
 import {
   consumeOtp,
@@ -172,11 +173,15 @@ export async function forgotPassword(req, res, next) {
       const resetUrl = `${process.env.FRONTEND_URL || "http://localhost:5173"}/reset-password?token=${plainToken}`;
       await sendEmail({
         to: user.email,
-        subject: "Reset your Book Now Pay Later password",
+        subject: "Reset your DriveNowMY password",
         type: "PASSWORD_RESET",
         userId: user.id,
         text: `Reset your password using this link: ${resetUrl}`,
-        html: `<p>Reset your password using this link:</p><p><a href="${resetUrl}">${resetUrl}</a></p>`,
+        html: brandedEmail(
+          `<p style="margin-top:0;">We received a request to reset the password for your account. The button below works for 1 hour.</p>` +
+            `<p>If you did not ask for this, you can ignore this email. Your password stays the same.</p>`,
+          { title: "Reset your password", buttonText: "Reset password", buttonUrl: resetUrl }
+        ),
       });
     }
     res.json({ message: "If an account exists for that email, reset instructions have been sent." });

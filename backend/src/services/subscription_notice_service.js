@@ -73,7 +73,7 @@ export function buildSubscriptionMessage(
       badgeType: "yellow",
       inApp: `Your ${plan} term ends on ${formatDate(endsAt)} (${daysUntil(endsAt, now)} days). Do you want to continue? The account owner can request an upgrade from the dashboard.`,
       paragraphs: [
-        `Your free ${plan} term on Book Now Pay Later ends on ${formatDate(endsAt)}.`,
+        `Your free ${plan} term on DriveNowMY ends on ${formatDate(endsAt)}.`,
         "Do you want to continue on the platform? To keep publishing listings, the account owner can request an upgrade from the dashboard, or contact the platform administrator to let them know your plans.",
       ],
       facts: [
@@ -90,7 +90,7 @@ export function buildSubscriptionMessage(
       badgeType: "gray",
       inApp: `Your ${plan} term ended on ${formatDate(endsAt)}. Do you want to continue? The account owner can request an upgrade from the dashboard.`,
       paragraphs: [
-        `Your free ${plan} term on Book Now Pay Later ended on ${formatDate(endsAt)}.`,
+        `Your free ${plan} term on DriveNowMY ended on ${formatDate(endsAt)}.`,
         "Do you want to continue on the platform? The account owner can request an upgrade from the dashboard, or contact the platform administrator to let them know your plans.",
       ],
       facts: [
@@ -162,7 +162,7 @@ export function buildSubscriptionMessage(
     badgeType: "yellow",
     inApp: `There has been no activity on your account for ${INACTIVITY_DAYS} days. Take any action before ${formatDate(graceEndsAt)} to keep it active, otherwise it will be suspended.`,
     paragraphs: [
-      `There has been no activity on your Book Now Pay Later operator account for ${INACTIVITY_DAYS} days.`,
+      `There has been no activity on your DriveNowMY operator account for ${INACTIVITY_DAYS} days.`,
       `You have a ${INACTIVITY_GRACE_DAYS}-day grace period, ending on ${formatDate(graceEndsAt)}. Any action you save, such as editing a listing, changing settings, blocking dates, or responding to, verifying or fulfilling a booking, ends the grace period and keeps your account active.`,
       `If there is no activity by then, the account is suspended. ${SUSPENSION_EFFECT} Nothing is deleted: your account, listings and bookings are kept.`,
     ],

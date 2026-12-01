@@ -66,6 +66,6 @@ export function resolveProvider(env = process.env) {
   return {
     name: "smtp",
     smtp,
-    from: env.EMAIL_FROM || (smtp.user ? `Book Now Pay Later <${smtp.user}>` : undefined),
+    from: env.EMAIL_FROM || (smtp.user ? `DriveNowMY <${smtp.user}>` : undefined),
   };
 }
