@@ -18,6 +18,7 @@ import {
 } from "@/services/operatorApi";
 
 import { describeError } from "@/utils/errors";
+import { startAsync } from "@/utils/start-async";
 
 function todayMY() {
   const parts = new Intl.DateTimeFormat("en-GB", {
@@ -59,9 +60,12 @@ export function DailyStockSheet({
   initialTo?: string;
 }) {
   const toast = useToast();
-  const [fromDate, setFromDate] = useState(todayMY);
-  const [toDate, setToDate] = useState(todayMY);
-  const [quantity, setQuantity] = useState("");
+  const listingId = listing?.id ?? null;
+  const defaultQuantity = listing?.quantity ?? 0;
+
+  const [fromDate, setFromDate] = useState(() => initialFrom || todayMY());
+  const [toDate, setToDate] = useState(() => initialTo || initialFrom || todayMY());
+  const [quantity, setQuantity] = useState(() => String(defaultQuantity));
   const [allocations, setAllocations] = useState<
     OperatorDailyAllocation[]
   >([]);
@@ -70,18 +74,21 @@ export function DailyStockSheet({
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState("");
 
-  const listingId = listing?.id ?? null;
-  const defaultQuantity = listing?.quantity ?? 0;
-
-  useEffect(() => {
+  // A different listing or starting dates resets the form. Done while
+  // rendering (React's pattern for resetting state when a prop changes), so
+  // the sheet never shows a frame with the previous listing's values.
+  const resetKey = `${listingId}|${defaultQuantity}|${initialFrom ?? ""}|${initialTo ?? ""}`;
+  const [shownKey, setShownKey] = useState(resetKey);
+  if (shownKey !== resetKey) {
+    setShownKey(resetKey);
     setFromDate(initialFrom || todayMY());
     setToDate(initialTo || initialFrom || todayMY());
     setQuantity(String(defaultQuantity));
     setAllocations([]);
     setError("");
-  }, [listingId, defaultQuantity, initialFrom, initialTo]);
+  }
 
-  const load = useCallback(async () => {
+  const load = useCallback(() => startAsync(async () => {
     if (
       !listingId ||
       !validDate(fromDate) ||
@@ -107,7 +114,7 @@ export function DailyStockSheet({
     } finally {
       setLoading(false);
     }
-  }, [listingId, fromDate, toDate]);
+  }), [listingId, fromDate, toDate]);
 
   useEffect(() => {
     if (listingId) {

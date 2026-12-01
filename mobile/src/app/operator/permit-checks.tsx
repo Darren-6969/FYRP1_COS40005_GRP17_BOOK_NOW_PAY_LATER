@@ -245,7 +245,7 @@ export default function OperatorPermitChecksScreen() {
 
       <AppText variant="caption">
         Review International Driving Permits submitted
-        for your company's bookings.
+        for your company&apos;s bookings.
       </AppText>
 
       <AppText variant="bodyStrong">

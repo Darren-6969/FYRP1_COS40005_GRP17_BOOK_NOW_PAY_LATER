@@ -30,6 +30,7 @@ import {
 } from "@/services/operatorApi";
 
 import { describeError } from "@/utils/errors";
+import { startAsync } from "@/utils/start-async";
 import { useTheme } from "@/hooks/use-theme";
 
 function vehicleKey(listing: OperatorListing) {
@@ -175,7 +176,7 @@ export default function BranchTransferScreen() {
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState("");
 
-  const load = useCallback(async () => {
+  const load = useCallback(() => startAsync(async () => {
     setLoading(true);
     setError("");
 
@@ -208,7 +209,7 @@ export default function BranchTransferScreen() {
     } finally {
       setLoading(false);
     }
-  }, [initialSource, initialDestination]);
+  }), [initialSource, initialDestination]);
 
   useEffect(() => {
     load();

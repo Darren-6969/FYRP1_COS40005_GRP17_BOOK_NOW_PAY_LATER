@@ -29,6 +29,7 @@ import {
   uploadPermitFile,
   type PermitDocument,
 } from "@/services/customerApi";
+import { startAsync } from "@/utils/start-async";
 
 const MAX_BYTES = 5 * 1024 * 1024;
 
@@ -98,7 +99,7 @@ export default function PermitScreen() {
   const [uploading, setUploading] = useState(false);
   const [error, setError] = useState("");
 
-  const loadBookings = useCallback(async () => {
+  const loadBookings = useCallback(() => startAsync(async () => {
     try {
       setLoadingBookings(true);
       setError("");
@@ -126,13 +127,13 @@ export default function PermitScreen() {
     } finally {
       setLoadingBookings(false);
     }
-  }, [params.bookingId]);
+  }), [params.bookingId]);
 
   useEffect(() => {
     loadBookings();
   }, [loadBookings]);
 
-  const loadPermit = useCallback(async () => {
+  const loadPermit = useCallback(() => startAsync(async () => {
     if (!bookingId) {
       setDocument(null);
       return;
@@ -153,7 +154,7 @@ export default function PermitScreen() {
     } finally {
       setLoadingPermit(false);
     }
-  }, [bookingId]);
+  }), [bookingId]);
 
   useEffect(() => {
     loadPermit();
