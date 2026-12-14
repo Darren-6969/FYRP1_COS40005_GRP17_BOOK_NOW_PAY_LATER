@@ -95,9 +95,12 @@ app.use(
         scriptSrc: ["'self'"],
         styleSrc: ["'self'", "'unsafe-inline'"],
         imgSrc: ["'self'", "data:", "https:"],
-        connectSrc: ["'self'"],
-        frameSrc: ["'none'"],
+        connectSrc: ["'self'", "https:", "wss:"],
+        frameAncestors: ["'none'"],
+        frameSrc: ["'self'"],
         objectSrc: ["'none'"],
+        baseUri: ["'self'"],
+        formAction: ["'self'"],
         upgradeInsecureRequests: [],
       },
     },
@@ -122,6 +125,16 @@ app.use(
     crossOriginOpenerPolicy: { policy: "same-origin" },
   })
 );
+
+// Helmet does not configure every browser feature policy consistently across
+// releases, so set the current Permissions-Policy header explicitly.
+app.use((_req, res, next) => {
+  res.setHeader(
+    "Permissions-Policy",
+    "camera=(), microphone=(), geolocation=(), payment=(), usb=(), browsing-topics=()"
+  );
+  next();
+});
 
 // ── Public media (listing images, operator logos) ───────────────────────────
 // Served only when local media storage is enabled (Dokploy volume).
